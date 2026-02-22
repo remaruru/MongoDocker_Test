@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask Docker Lab App</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        .item-list { list-style: none; padding: 0; }
+        .item { display: flex; justify-content: space-between; padding: 15px; background: #e9ecef; margin-bottom: 10px; border-radius: 4px; align-items: center;}
+        .delete-btn { background: #ff4d4d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+        .delete-btn:hover { background: #ff1a1a; }
+        .add-form { display: flex; gap: 10px; margin-top: 20px; }
+        .add-form input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        .add-form button { background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px;}
+        .add-form button:hover { background: #218838; }
+        .bonus-text { text-align: center; color: #666; font-size: 14px; margin-top: 20px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MongoDB Items Manager</h1>
+        <ul class="item-list" id="itemList">
+            <li>Loading items...</li>
+        </ul>
+        <form class="add-form" id="addForm">
+            <input type="text" id="itemName" placeholder="Enter new item name..." required>
+            <button type="submit">Add Item</button>
+        </form>
+        <p class="bonus-text">✨ +10 Points Bonus Challenge Frontend! ✨</p>
+    </div>
+
+    <script>
+        async function fetchItems() {
+            try {
+                const res = await fetch('/items');
+                if (!res.ok) throw new Error("Failed to fetch");
+                const items = await res.json();
+                const list = document.getElementById('itemList');
+                list.innerHTML = '';
+                if(items.length === 0) {
+                    list.innerHTML = '<li>No items in the database yet. Add one below!</li>';
+                    return;
+                }
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'item';
+                    li.innerHTML = `
+                        <span><strong>${item.name || 'Unnamed Item'}</strong> <br><small style="color:#888;">ID: ${item._id}</small></span>
+                        <button class="delete-btn" onclick="deleteItem('${item._id}')">Delete</button>
+                    `;
+                    list.appendChild(li);
+                });
+            } catch (err) {
+                console.error(err);
+                document.getElementById('itemList').innerHTML = '<li style="color:red;">Error connecting to API. Is Flask running?</li>';
+            }
+        }
+
+        async function addItem(e) {
+            e.preventDefault();
+            const input = document.getElementById('itemName');
+            const name = input.value;
+            const btn = e.target.querySelector('button');
+            btn.disabled = true;
+            btn.innerText = "Adding...";
+            
+            try {
+                await fetch('/items', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+                input.value = '';
+            } catch (err) {
+                console.error(err);
+                alert("Failed to add item!");
+            }
+            
+            btn.disabled = false;
+            btn.innerText = "Add Item";
+            fetchItems();
+        }
+
+        async function deleteItem(id) {
+            try {
+                await fetch(`/items/${id}`, { method: 'DELETE' });
+                fetchItems();
+            } catch (err) {
+                console.error(err);
+                alert("Failed to delete item!");
+            }
+        }
+
+        document.getElementById('addForm').addEventListener('submit', addItem);
+        fetchItems();
+    </script>
+</body>
+</html>
