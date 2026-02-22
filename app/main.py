@@ -1,10 +1,16 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from crud import get_items, create_item, delete_item
 from dotenv import load_dotenv
 
 load_dotenv()
 
-app = Flask(__name__)
+# Tell Flask to serve static files from our frontend folder
+app = Flask(__name__, static_folder='../frontend', static_url_path='/')
+
+@app.route('/')
+def index():
+    # Serve the index.html on the root URL
+    return send_from_directory(app.static_folder, 'index.html')
 
 @app.route('/items', methods=['GET'])
 def read_items():
